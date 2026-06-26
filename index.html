@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>センプウェブ・ライブ</title>
+    <style>
+        body { margin: 0; background-color: #0d0e12; color: #fff; font-family: sans-serif; overflow: hidden; }
+        header { display: flex; justify-content: space-between; align-items: center; padding: 0 16px; height: 56px; background-color: #0d0e12; position: fixed; top: 0; width: 100%; box-sizing: border-box; border-bottom: 1px solid #1f2330; z-index: 100; }
+        .logo-area { font-weight: 800; font-size: 18px; color: #ff0055; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        .live-badge { background-color: #ff0055; color: #fff; font-size: 12px; padding: 2px 6px; border-radius: 4px; font-weight: bold; animation: blink 1.5s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+        
+        .container { display: flex; height: calc(100vh - 56px); margin-top: 56px; }
+        .main-content { flex: 3; padding: 24px; display: flex; flex-direction: column; box-sizing: border-box; }
+        
+        /* 🛠 配信画面：CSSグラデーションの美しい静止画へ変更 */
+        .video-wrapper { position: relative; width: 100%; padding-top: 56.25%; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
+        .live-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; justify-content: center; align-items: center; font-size: 80px; }
+        
+        .video-title { font-size: 22px; font-weight: 700; margin: 16px 0 4px 0; }
+        .view-count { font-size: 14px; color: #8a92a6; margin: 0; }
+
+        /* 右側：生放送チャット欄 */
+        .sidebar-chat { flex: 1; min-width: 320px; background-color: #12141c; border-left: 1px solid #1f2330; display: flex; flex-direction: column; }
+        .chat-header { padding: 16px; font-weight: bold; border-bottom: 1px solid #1f2330; font-size: 15px; }
+        .chat-body { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; }
+        
+        /* 通常チャットのスタイル */
+        .chat-item { display: flex; gap: 8px; font-size: 14px; line-height: 1.4; animation: fadeInUp 0.3s ease; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .chat-avatar { width: 28px; height: 28px; background-color: #2a2f42; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 14px; flex-shrink: 0; }
+        .chat-box-text h5 { margin: 0 0 2px 0; color: #8a92a6; font-size: 12px; }
+        .chat-box-text p { margin: 0; }
+        
+        /* 🛠 新設：スーパーチャット（スパチャ）専用の派手なデザイン */
+        .sc-item { display: flex; flex-direction: column; border-radius: 8px; overflow: hidden; font-size: 14px; animation: fadeInUp 0.3s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+        .sc-top { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-weight: bold; }
+        .sc-bottom { padding: 8px 12px; }
+        
+        /* 金額に応じたスパチャの色設定 */
+        .sc-red { background-color: #e62117; } .sc-red-bg { background-color: #d01a11; }
+        .sc-yellow { background-color: #fbc02d; color: #000; } .sc-yellow-bg { background-color: #f5b041; color: #000; }
+        
+        .chat-footer { padding: 16px; border-top: 1px solid #1f2330; display: flex; gap: 8px; }
+        .chat-footer input { flex: 1; background-color: #161922; border: 1px solid #2a2f42; border-radius: 20px; color: #fff; padding: 0 12px; height: 36px; outline: none; }
+        .chat-footer button { background-color: #ff0055; color: #fff; border: none; border-radius: 20px; padding: 0 16px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-area" onclick="location.reload()">📺 センプウェブ・ライブ <span class="live-badge">LIVE</span></div>
+        <div style="font-size: 14px; color: #8a92a6;">配信中...</div>
+    </header>
+
+    <div class="container">
+        <!-- 左：ライブ映像エリア（CSS静止画） -->
+        <div class="main-content">
+            <div class="video-wrapper">
+                <div class="live-screen">🌌</div>
+            </div>
+            <h1 class="video-title">センプのまったりオーロラ雑談配信</h1>
+            <p class="view-count">🔴 視聴者数: 2,453人</p>
+        </div>
+
+        <!-- 右：生放送リアルタイムチャット欄 -->
+        <div class="sidebar-chat">
+            <div class="chat-header">上位のチャット（リアルタイム）</div>
+            <div class="chat-body" id="chatBody">
+                <div class="chat-item"><div class="chat-avatar">🦊</div><div class="chat-box-text"><h5>@fox_fan</h5><p>すごいね</p></div></div>
+            </div>
+            <div class="chat-footer">
+                <input type="text" id="liveChatInput" placeholder="チャットを入力...">
+                <button onclick="sendLiveChat()">送信</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatBody = document.getElementById('chatBody'), input = document.getElementById('liveChatInput');
+
+        function sendLiveChat() {
+            if (!input.value.trim()) return;
+            createChatItem('👤', 'You', input.value);
+            input.value = "";
+        }
+
+        // 通常チャットを追加する関数
+        function createChatItem(avatar, user, text) {
+            const item = document.createElement('div');
+            item.className = 'chat-item';
+            item.innerHTML = `<div class="chat-avatar">${avatar}</div><div class="chat-box-text"><h5>@${user}</h5><p>${text}</p></div>`;
+            chatBody.appendChild(item);
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+
+        // 🛠 新設：スパチャをチャット欄に追加する関数
+        function createScItem(avatar, user, amount, text, type) {
+            const item = document.createElement('div');
+            item.className = 'sc-item';
+            const colorClass = type === 'red' ? 'sc-red' : 'sc-yellow';
+            const bgClass = type === 'red' ? 'sc-red-bg' : 'sc-yellow-bg';
+            
+            item.innerHTML = `
+                <div class="sc-top ${colorClass}">
+                    <div class="chat-avatar" style="background:#fff; color:#000">${avatar}</div>
+                    <div>@${user} (￥${amount})</div>
+                </div>
+                <div class="sc-bottom ${bgClass}"><p style="margin:0;">${text}</p></div>
+            `;
+            chatBody.appendChild(item);
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+
+        // 3秒ごとにランダムでコメントや「スパチャ」が降ってくるリスト
+        const sampleElements = [
+            { type: "chat", a: "🦁", u: "anti_or_fan", t: "謎に惹かれる、意味不明" },
+            { type: "chat", a: "🦊", u: "fox_fan", t: "すごいね" },
+            { type: "chat", a: "🐇", u: "rabbit_dev", t: "尊敬にして、" },
+            { type: "chat", a: "🐱", u: "music_lover", t: "きれいな紫色の画面！" },
+            { type: "chat", a: "🐼", u: "panda_kun", t: "こんばんはー！" },
+            // 🛠 たまに混ざるスパチャデータ
+            { type: "sc", a: "🦊", u: "fox_fan", price: "2,440", t: "本当にすごいね！！お茶代です！", color: "yellow" },
+            { type: "sc", a: "👑", u: "senpu_boss", price: "10,000", t: "センプウェブ・ライブ最高！！応援してます！", color: "red" }
+        ];
+
+        setInterval(() => {
+            const pick = sampleElements[Math.floor(Math.random() * sampleElements.length)];
+            if (pick.type === "chat") {
+                createChatItem(pick.a, pick.u, pick.t);
+            } else if (pick.type === "sc") {
+                createScItem(pick.a, pick.u, pick.price, pick.t, pick.color);
+            }
+        }, 3000);
+    </script>
+</body>
+</html>
